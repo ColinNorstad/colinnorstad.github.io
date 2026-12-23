@@ -36,6 +36,8 @@ h2 a:hover, h3 a:hover { color: var(--link); text-decoration-color: currentColor
 .skip-link { position: absolute; left: 1rem; top: -5rem; z-index: 20; background: var(--ink); color: #fff; padding: .7rem 1rem; }
 .skip-link:focus { top: 1rem; }
 
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 .wrap { max-width: var(--wrap); margin: 0 auto; }
 .section { padding: clamp(3rem, 7vw, 5.5rem) var(--pad); }
 .section + .section { padding-top: 0; }
@@ -55,13 +57,9 @@ h2 a:hover, h3 a:hover { color: var(--link); text-decoration-color: currentColor
 .nav-toggle { display: none; background: none; border: 0; width: 44px; height: 44px; margin: 0 -.6rem 0 auto; cursor: pointer; color: inherit; align-items: center; justify-content: center; }
 .nav-toggle svg { width: 26px; height: 26px; }
 
-/* Home banner: the headline lives in the open sky above the ridgeline */
+/* Home banner */
 .banner { position: relative; height: min(94svh, 64vw); min-height: 34rem; background: var(--haze); overflow: hidden; }
 .banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 0; }
-.banner h1 {
-  position: absolute; top: clamp(5.2rem, 7.4vw, 8rem); left: var(--edge); right: var(--pad);
-  font-size: clamp(2.2rem, 4.9vw, 5.4rem); line-height: 1.03; max-width: 17em;
-}
 .intro { display: grid; grid-template-columns: 7fr 5fr; gap: 1.5rem clamp(2rem, 6vw, 5rem); align-items: start; }
 .intro .lede { font-size: clamp(1.3rem, 2vw, 1.55rem); line-height: 1.45; }
 
@@ -89,6 +87,7 @@ h2 a:hover, h3 a:hover { color: var(--link); text-decoration-color: currentColor
 .project + .project { margin-top: clamp(3rem, 6vw, 5rem); }
 .project h3 { font-size: clamp(1.45rem, 2.2vw, 1.75rem); }
 .project img { width: 100%; }
+.project img.logo { width: 11rem; }
 .project img.tall { aspect-ratio: 1; object-fit: cover; object-position: 50% 62%; }
 .project .meta { font-family: var(--head); font-weight: 500; color: var(--muted); margin: .6rem 0 .8rem; }
 .project p { max-width: 38em; }
@@ -102,12 +101,14 @@ h2 a:hover, h3 a:hover { color: var(--link); text-decoration-color: currentColor
 .role-when { font-family: var(--head); font-weight: 600; padding-top: .2rem; }
 .role-when span { display: block; font-weight: 400; color: var(--muted); }
 .role-org { font-family: var(--head); font-weight: 500; color: var(--muted); margin: .2rem 0 .8rem; }
+.role-when img { width: 9.5rem; margin-top: .9rem; }
 .role ul:not(.tags) { padding-left: 1.1rem; max-width: 42em; }
 .role li { margin-bottom: .4rem; }
 .role strong, .case strong { font-weight: 600; }
 .role .tags { margin-top: .7rem; }
 
 .with-photo { display: grid; grid-template-columns: 7fr 5fr; gap: 2rem clamp(2rem, 6vw, 5rem); align-items: start; }
+.with-photo figcaption + img { margin-top: 2rem; }
 .with-photo .role { grid-template-columns: 1fr; gap: .2rem; }
 .with-photo .role-when { order: 2; font-weight: 400; color: var(--muted); padding: 0; }
 .with-photo .role-when span { display: none; }
@@ -139,9 +140,9 @@ figcaption { font-size: .95rem; color: var(--muted); margin-top: .55rem; }
 .case .callout { margin-top: 3rem; }
 .case .callout h3 { font-size: clamp(1.6rem, 2.6vw, 2rem); font-weight: 700; margin-bottom: .8rem; }
 .case figure { margin: 2rem 0; }
-.case figure img { max-width: 30rem; width: 100%; }
-.figure-art { background: var(--valley); padding: 2rem; display: flex; justify-content: center; }
-.figure-art svg { width: 100%; max-width: 22rem; height: auto; }
+.case figure img { width: 100%; }
+.case figure img.tall { max-width: 26rem; }
+.case figure img[height="1024"], .case figure img[height="1200"][width="900"] { max-width: 30rem; }
 .case-nav { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; max-width: var(--wrap); margin: 3.5rem auto 0; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
 
 /* Life */
@@ -195,7 +196,6 @@ figcaption { font-size: .95rem; color: var(--muted); margin-top: .55rem; }
   .nav-links a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; }
   .site-nav { padding-top: .8rem; padding-bottom: .8rem; }
   .banner { height: 88svh; max-height: 50rem; }
-  .banner h1 { top: 4.4rem; font-size: clamp(1.9rem, 9vw, 3rem); }
   .page-hero { padding-top: 6rem; }
   .role, .fact, .life-item { grid-template-columns: 1fr; }
   .role-when span { display: inline; }

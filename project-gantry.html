@@ -13,7 +13,7 @@
 <meta property="og:title" content="Automated Optical Data Gantry, Case Study | Colin Norstad">
 <meta property="og:description" content="Case study: a CAD-designed, Arduino and Raspberry Pi gantry that automated optical data collection for an indoor positioning research project at Boston College.">
 <meta property="og:url" content="https://colinnorstad.github.io/project-gantry.html">
-<meta property="og:image" content="https://colinnorstad.github.io/images/half-dome-banner.jpg">
+<meta property="og:image" content="https://colinnorstad.github.io/images/gantry-overview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -65,19 +65,12 @@
       <li><strong>Software:</strong> I integrated open-source databases and APIs, and wrote Python, to control the gantry and photodetector so a full grid sweep runs on its own.</li>
     </ul>
     <figure>
-      <div class="figure-art"><svg viewBox="0 30 280 270" role="img" aria-label="Diagram of the gantry: a frame with a moving crossbar, motor carriage and a photodetector hanging over a grid of data points">
-<rect x="20" y="40" width="240" height="8" rx="4" fill="#a9b8de" opacity=".9"/><rect x="20" y="252" width="240" height="8" rx="4" fill="#a9b8de" opacity=".9"/>
-<rect x="20" y="40" width="8" height="220" rx="4" fill="#a9b8de" opacity=".7"/><rect x="252" y="40" width="8" height="220" rx="4" fill="#a9b8de" opacity=".7"/>
-<rect x="10" y="255" width="18" height="40" rx="3" fill="#5467a0"/><rect x="252" y="255" width="18" height="40" rx="3" fill="#5467a0"/>
-<rect x="28" y="115" width="224" height="10" rx="5" fill="#d9a93a" opacity=".85"/>
-<rect x="118" y="100" width="44" height="38" rx="4" fill="#2b3966" stroke="#a9b8de" stroke-width="1.5"/>
-<rect x="126" y="107" width="28" height="24" rx="3" fill="#141c3a" stroke="#5467a0"/><circle cx="140" cy="119" r="6" fill="#d9a93a" opacity=".8"/><circle cx="140" cy="119" r="3" fill="#f3cd74"/>
-<line x1="140" y1="138" x2="140" y2="185" stroke="#5467a0" stroke-width="2" stroke-dasharray="4,3"/>
-<rect x="128" y="185" width="24" height="20" rx="4" fill="#2b3966" stroke="#a9b8de" stroke-width="1.5"/><circle cx="140" cy="195" r="5" fill="#c8d8e8" opacity=".9"/>
-<g opacity=".2" stroke="#a9b8de" stroke-width=".8"><line x1="55" y1="258" x2="55" y2="295"/><line x1="90" y1="258" x2="90" y2="295"/><line x1="125" y1="258" x2="125" y2="295"/><line x1="160" y1="258" x2="160" y2="295"/><line x1="195" y1="258" x2="195" y2="295"/><line x1="230" y1="258" x2="230" y2="295"/><line x1="28" y1="268" x2="252" y2="268"/><line x1="28" y1="282" x2="252" y2="282"/></g>
-<g fill="#d9a93a" opacity=".75"><circle cx="55" cy="268" r="3"/><circle cx="90" cy="282" r="3"/><circle cx="125" cy="268" r="3"/><circle cx="160" cy="282" r="3"/><circle cx="195" cy="268" r="3"/><circle cx="230" cy="282" r="3"/></g>
-</svg></div>
-      <figcaption>Simplified schematic: a moving crossbar and carriage position the photodetector over a grid of measurement points.</figcaption>
+      <img src="images/gantry-overview.jpg" width="1600" height="1200" alt="The gantry in the lab: an aluminum rail frame on the floor with a moving crossbar and carriage, under a PVC frame holding light bulbs" loading="lazy">
+      <figcaption>The gantry in the lab. The crossbar and carriage move across the floor, under a PVC frame that holds the light bulbs.</figcaption>
+    </figure>
+    <figure>
+      <img class="tall" src="images/gantry-control.jpg" width="985" height="1480" alt="The carriage on its rail in the background, with a laptop running OpenBuilds CONTROL in the foreground" loading="lazy">
+      <figcaption>Moving the carriage from a laptop running OpenBuilds CONTROL.</figcaption>
     </figure>
 
     <h2>Using the data</h2>
