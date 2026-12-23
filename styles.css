@@ -88,6 +88,7 @@ h2 a:hover, h3 a:hover { color: var(--link); text-decoration-color: currentColor
 .project + .project { margin-top: clamp(3rem, 6vw, 5rem); }
 .project h3 { font-size: clamp(1.45rem, 2.2vw, 1.75rem); }
 .project img { width: 100%; }
+.project img.seal { width: 9rem; }
 .project img.tall { aspect-ratio: 1; object-fit: cover; object-position: 50% 62%; }
 .project .meta { font-family: var(--head); font-weight: 500; color: var(--muted); margin: .6rem 0 .8rem; }
 .project p { max-width: 38em; }
@@ -103,6 +104,7 @@ h2 a:hover, h3 a:hover { color: var(--link); text-decoration-color: currentColor
 .role-org { font-family: var(--head); font-weight: 500; color: var(--muted); margin: .2rem 0 .8rem; }
 .role-when img { width: 9.5rem; margin-top: .9rem; }
 .role-when img.tall { width: 6.5rem; }
+.role-when img.seal { width: 6.5rem; }
 .role ul:not(.tags) { padding-left: 1.1rem; max-width: 42em; }
 .role li { margin-bottom: .4rem; }
 .role strong, .case strong { font-weight: 600; }
