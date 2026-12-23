@@ -1,5 +1,4 @@
-// Shared behaviour: mobile nav, scroll reveal, life-page filter.
-document.documentElement.classList.add('js');
+// Shared behaviour: mobile nav, life-page filter, email fallback.
 
 (function () {
   // Mobile nav
@@ -17,19 +16,6 @@ document.documentElement.classList.add('js');
         toggle.focus();
       }
     });
-  }
-
-  // Scroll reveal (content is visible by default if IntersectionObserver is missing)
-  var els = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-      });
-    }, { threshold: 0.08 });
-    els.forEach(function (el) { io.observe(el); });
-  } else {
-    els.forEach(function (el) { el.classList.add('in'); });
   }
 
   // Life page filter
