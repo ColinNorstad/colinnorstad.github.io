@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minesweeper complexity lab</title>
+<meta name="description" content="Small Minesweeper boards that show why the game is computationally hard: check a board, flip a wire made of mines, find a provably safe cell, and play by logic alone.">
+<link rel="canonical" href="https://colinnorstad.github.io/minesweeper-lab.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  color-scheme:light dark;
+  --desk:light-dark(#008080,#06292b);
+  --face:light-dark(#c0c0c0,#3a3d40);
+  --lite:light-dark(#ffffff,#7c8085);
+  --shade:light-dark(#808080,#1b1d1f);
+  --edge:light-dark(#000000,#000000);
+  --ink:light-dark(#000000,#f0f0f0);
+  --paper:light-dark(#ffffff,#17191b);
+  --note:light-dark(#ffffe1,#2d2c1c);
+  --title:#000080;
+  --n0:light-dark(#4a4a4a,#b4b4b4);
+  --n1:light-dark(#0000ff,#8fb4ff);
+  --n2:light-dark(#006b00,#6fe06f);
+  --n3:light-dark(#d40000,#ff8a80);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:clamp(0px,2.5vw,32px);min-height:100vh;background:var(--desk);color:var(--ink);font:17px/1.55 Tahoma,"MS Sans Serif",Verdana,sans-serif}
+h1,h2{line-height:1.2;margin:0;font-weight:700}
+p{margin:0 0 12px}
+.hidden{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Windows bevels: raised and sunken */
+.raised{border:3px solid;border-color:var(--lite) var(--shade) var(--shade) var(--lite)}
+.sunken{border:3px solid;border-color:var(--shade) var(--lite) var(--lite) var(--shade)}
+
+button{font:inherit;min-height:44px;padding:6px 16px;background:var(--face);color:var(--ink);border:3px solid;border-color:var(--lite) var(--edge) var(--edge) var(--lite);box-shadow:inset -1px -1px 0 var(--shade);cursor:pointer}
+button:active:not(:disabled),button[aria-pressed=true]{border-color:var(--edge) var(--lite) var(--lite) var(--edge);box-shadow:inset 1px 1px 0 var(--shade);padding:8px 15px 4px 17px}
+button[aria-pressed=true]{background:repeating-conic-gradient(var(--face) 0 25%,var(--lite) 0 50%) 0 0/4px 4px;font-weight:700}
+button:focus-visible,.cell:focus-visible{outline:2px dotted var(--ink);outline-offset:-7px}
+button:disabled{color:var(--shade);cursor:default}
+button.go{font-weight:700;outline:1px solid var(--edge)}
+button.go:focus-visible{outline:2px dotted var(--ink);outline-offset:-7px}
+
+/* Window */
+.window{max-width:1240px;margin:auto;background:var(--face);padding:3px;box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+.titlebar{display:flex;align-items:center;gap:10px;background:var(--title);color:#fff;padding:8px 10px}
+.titlebar svg{width:24px;height:24px;flex:none}
+.titlebar h1{font-size:clamp(18px,2.6vw,24px)}
+
+/* Tabs */
+nav{display:flex;flex-wrap:wrap;gap:2px;padding:12px clamp(10px,2vw,20px) 0;position:relative;z-index:1}
+nav button{border-bottom:0;box-shadow:none;margin-top:4px}
+nav button:active,nav button[aria-pressed=true]{background:var(--face);border-color:var(--lite) var(--edge) var(--edge) var(--lite);box-shadow:none;margin:0 0 -3px;min-height:51px;padding:6px 18px}
+.page{margin:0 clamp(6px,1.2vw,12px) 8px;padding:clamp(8px,1.6vw,18px)}
+
+.lab{display:none;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(14px,2.4vw,28px);align-items:start}
+.lab.on{display:grid}
+@media(max-width:860px){.lab.on{grid-template-columns:minmax(0,1fr)}}
+
+/* Game area */
+.game{display:flex;flex-direction:column;gap:12px;padding:clamp(6px,1.6vw,14px)}
+.panel{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px}
+.counter{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;line-height:1.2}
+.led{display:flex;gap:2px;padding:3px;background:#000;border:2px solid;border-color:var(--shade) var(--lite) var(--lite) var(--shade)}
+.led svg{width:19px;height:34px;display:block}
+.smiley{width:58px;height:58px;padding:4px;flex:none;display:grid;place-items:center}
+.smiley:active:not(:disabled){padding:6px 2px 2px 6px}
+.smiley svg{width:40px;height:40px}
+.field{padding:clamp(8px,2vw,20px) 4px;display:flex;justify-content:center}
+.scroll{overflow-x:auto;max-width:100%;padding:2px}
+.status{background:var(--face);border-width:2px;padding:6px 10px;font-weight:700;min-height:2.6em}
+.cap{font-size:15px;margin:0}
+
+/* Board */
+.board{--s:clamp(48px,8vw,72px);display:grid;width:max-content;border:1px solid var(--shade)}
+/* the 11-column wire sizes itself to its field so it never clips */
+.field:has(.wide){container-type:inline-size}
+.field:has(.wide) .scroll{overflow:visible}
+.board.wide{--s:min(54px,calc((100cqw - 14px) / 11))}
+.board.wide .cov{border-width:max(2px,calc(var(--s)*.09))}
+.cell{width:var(--s);height:var(--s);display:grid;place-items:center;position:relative;background:var(--face)}
+.cell svg.num{width:42%;height:56%;shape-rendering:crispEdges}
+.cell svg.icon{width:68%;height:68%;shape-rendering:crispEdges}
+.rev{border:solid var(--shade);border-width:1px}
+.n0{color:var(--n0)}.n1{color:var(--n1)}.n2{color:var(--n2)}.n3,.n4,.n5{color:var(--n3)}
+.cov{border:calc(var(--s)*.09) solid;border-color:var(--lite) var(--shade) var(--shade) var(--lite)}
+.pick{cursor:pointer}
+.cov.mine{border:1px solid var(--shade)}
+.inp{background:light-dark(#ffe85c,#8a7400)}
+.ok{box-shadow:inset 0 0 0 3px #008000}
+.bad{background:#ff3b30}
+.bad.n1,.bad.n2,.bad.n3{color:#000}
+.cell.safe{background:light-dark(#7ee07e,#1f7a2e)}
+.focus{background:light-dark(#ffe85c,#8a7400)}
+.q{font:700 calc(var(--s)*.5)/1 Tahoma,Verdana,sans-serif}
+.cell small{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:clamp(11px,calc(var(--s)*.21),15px);font-weight:700;line-height:1.15;color:var(--ink)}
+.cell.labelled svg.icon{width:56%;height:56%;margin-bottom:18%}
+
+.rev.inR{background:light-dark(#ffe85c,#8a7400)}
+.proof{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 18px}
+.proof figure{margin:0;text-align:center;font-size:14px}
+.proof .board{margin:0 auto 2px}
+.proof p{width:100%;text-align:center;font-weight:700;margin:0}
+.board.mini{--s:26px}
+.board.mini .cov{border-width:3px}
+
+/* Help pane */
+.help{background:var(--paper);padding:clamp(14px,2.2vw,26px);max-width:100%}
+.help h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:12px}
+.help p{max-width:62ch}
+.help h3{font-size:17px;margin:18px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.why{margin-top:18px}
+.note{background:var(--note);border:1px solid var(--ink);padding:12px 14px;margin:14px 0 0;box-shadow:3px 3px 0 rgba(0,0,0,.25)}
+
+footer{margin:0 clamp(6px,1.2vw,12px) 6px;padding:10px 12px;border-width:2px;font-size:14px}
+footer p{margin:0 0 4px;max-width:110ch}
+
+@media(max-width:480px){.led svg{width:15px;height:27px}nav{flex-wrap:nowrap}nav button,nav button[aria-pressed=true]{flex:1 1 auto;padding-inline:4px;font-size:14px;line-height:1.25}}
+</style>
+</head>
+<body>
+
+<div class="window raised">
+  <header>
+    <div class="titlebar"><span id="logo" aria-hidden="true"></span><h1>Minesweeper complexity lab</h1></div>
+    <nav aria-label="Labs">
+      <button id="t-possible" data-lab="possible">Possible board?</button>
+      <button id="t-wire" data-lab="wire">Flip the wire</button>
+      <button id="t-safe" data-lab="safe">Find a safe cell</button>
+      <button id="t-logic" data-lab="logic">Play by logic alone</button>
+    </nav>
+  </header>
+
+  <main class="page raised">
+
+    <section class="lab" id="possible">
+      <div class="game sunken">
+        <div class="panel sunken">
+          <div class="counter"><div class="led" id="l1a"></div>mines</div>
+          <button class="smiley" id="reset1" aria-label="Reset board" title="Reset board"></button>
+          <div class="counter"><div class="led" id="l1b"></div>tried</div>
+        </div>
+        <div class="field sunken"><div class="scroll"><div class="board" id="b1"></div></div></div>
+        <div class="status sunken" id="s1" aria-live="polite"></div>
+      </div>
+      <div class="help sunken">
+        <h2>Could this board be real?</h2>
+        <p>Is there any way to place mines so that every number is correct?</p>
+        <div class="row" id="pick1">
+          <button data-b="a">Board A</button><button data-b="b">Board B</button><button data-b="c">Board C</button>
+        </div>
+        <h3>Your vote</h3>
+        <div class="row">
+          <button id="v-yes" data-v="Possible">Possible</button><button id="v-no" data-v="Impossible">Impossible</button>
+        </div>
+        <div class="row"><button class="go" id="run1">Run the check</button></div>
+        <p class="why hidden" id="why1"></p>
+        <p class="note hidden" id="take1"><b>Consistency is in NP.</b> When the answer is yes, a mine placement is a certificate, and checking it takes one quick look at each number.</p>
+      </div>
+    </section>
+
+    <section class="lab" id="wire">
+      <div class="game sunken">
+        <div class="panel sunken">
+          <div class="counter"><div class="led" id="l2a"></div>mines</div>
+          <button class="smiley" id="reset2" aria-label="Reset wire" title="Reset wire"></button>
+          <div class="counter"><div class="led" id="l2b"></div>fillings</div>
+        </div>
+        <div class="field sunken"><div class="scroll"><div class="board wide" id="b2"></div></div></div>
+        <div class="status sunken" id="s2" aria-live="polite"></div>
+        <p class="cap">The yellow pair is input block x. A mine in the left slot of each block means TRUE, and in the right slot means FALSE.</p>
+      </div>
+      <div class="help sunken">
+        <h2>A wire made of mines</h2>
+        <p>Input x is <b id="val">TRUE</b>.</p>
+        <p>Every 1 on the top and bottom rows sees three middle cells, so each run of three holds exactly one mine. The revealed 1s in the middle row can't be mines, so each block's mine sits in its left or right slot, and each middle 1 forces the next block to match.</p>
+        <div class="row"><button class="go" id="flip">Flip x</button><button id="count2">Count every valid filling</button></div>
+        <p class="why">None of the numbers change when x flips. The board doesn't reveal the value, so it behaves like a variable.</p>
+        <p class="note hidden" id="take2"><b>A board can compute.</b> Kaye (2000) builds NOT, AND, OR, splitter and crossover gadgets in the same way, so any circuit becomes a board that is consistent exactly when the circuit is satisfiable. That makes consistency NP-complete.</p>
+      </div>
+    </section>
+
+    <section class="lab" id="safe">
+      <div class="game sunken">
+        <div class="panel sunken">
+          <div class="counter"><div class="led" id="l3a"></div>mines</div>
+          <button class="smiley" id="reset3" aria-label="Reset board" title="Reset board"></button>
+          <div class="counter"><div class="led" id="l3b"></div>filling</div>
+        </div>
+        <div class="field sunken"><div class="scroll"><div class="board" id="b3"></div></div></div>
+        <div class="status sunken" id="s3" aria-live="polite"></div>
+        <p class="cap" id="cap3"></p>
+      </div>
+      <div class="help sunken">
+        <h2>Which cell is provably safe?</h2>
+        <p id="q3"></p>
+        <div class="row" id="pick3"><button data-b="s1">Board 1</button><button data-b="s2">Board 2</button></div>
+        <div class="row"><button class="go" id="run3">Check all possibilities</button><button id="prove3" class="hidden">Prove no cell is safe</button></div>
+        <p class="why hidden" id="why3"></p>
+        <p class="note hidden" id="take3"><b>Inference is coNP-complete.</b> "No cell is safe" has a short proof: one valid board per cell, each with a mine in it. Proving a cell <i>is</i> safe means ruling out every filling, and a general short proof would mean NP = coNP.</p>
+      </div>
+    </section>
+
+    <section class="lab" id="logic">
+      <div class="game sunken">
+        <div class="panel sunken">
+          <div class="counter"><div class="led" id="l4a"></div>clicks</div>
+          <button class="smiley" id="reset4" aria-label="Reset board" title="Reset board"></button>
+          <div class="counter"><div class="led" id="l4b"></div>safe now</div>
+        </div>
+        <div class="field sunken"><div class="scroll"><div class="board" id="b4"></div></div></div>
+        <div class="status sunken" id="s4" aria-live="polite"></div>
+        <p class="cap">Green cells are provably safe. The page knows where the mines are, but it only clicks what the numbers prove.</p>
+        <div class="proof field sunken hidden" id="proof4"></div>
+      </div>
+      <div class="help sunken">
+        <h2>Can you win without guessing?</h2>
+        <p>The page clicks provably safe cells one at a time until none are left. If every cell without a mine is open, the board is solvable. This uses only the numbers, not a total mine count.</p>
+        <div class="row" id="pick4"><button data-b="g1">Board 1</button><button data-b="g2">Board 2</button></div>
+        <div class="row"><button class="go" id="next4">Next safe click</button><button id="play4">Play to the end</button></div>
+        <p class="why">Each click reveals more information, so a cell that was safe stays safe, and the order of clicks never changes where you end up.</p>
+        <p class="note hidden" id="take4"></p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="sunken">
+    <p>Sources: R. Kaye, "Minesweeper is NP-complete," <i>Mathematical Intelligencer</i> 22(2), 2000. A. Scott, U. Stege, I. van Rooij, "Minesweeper May Not Be NP-Complete but Is Hard Nonetheless," <i>Mathematical Intelligencer</i> 33, 2011. "Complexity of Planar Graph Orientation Consistency, Promise-Inference, and Uniqueness, with Applications to Minesweeper Variants," FUN 2024.</p>
+    <p>Every verdict on this page is computed live by checking every possible mine placement. The smiley resets a board. Keys 1 to 4 switch labs.</p>
+  </footer>
+</div>
+
+<script>
+{
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let run=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+const $=id=>document.getElementById(id);
+
+/* ---------- Pixel art ---------- */
+const px=(rows,fill)=>`<path fill="${fill}" d="${rows.flatMap((r,y)=>[...r].map((ch,x)=>ch==='X'?`M${x} ${y}h1v1h-1z`:'')).join('')}"/>`;
+const DIGITS=[
+  [".XXXX.","XX..XX","XX..XX","XX..XX","XX..XX","XX..XX","XX..XX",".XXXX."],
+  ["..XX..",".XXX..","XXXX..","..XX..","..XX..","..XX..","XXXXXX","XXXXXX"],
+  [".XXXX.","XX..XX","....XX","...XX.","..XX..",".XX...","XXXXXX","XXXXXX"],
+  ["XXXXX.","....XX","....XX",".XXXX.",".XXXX.","....XX","....XX","XXXXX."],
+  ["...XX.","..XXX.",".XXXX.","XX.XX.","XXXXXX","XXXXXX","...XX.","...XX."],
+  ["XXXXXX","XX....","XX....","XXXXX.","....XX","....XX","XX..XX",".XXXX."]
+];
+const num=n=>`<svg class="num" viewBox="0 0 6 8" aria-hidden="true">${px(DIGITS[n],'currentColor')}</svg>`;
+const MINE=`<svg class="icon" viewBox="0 0 13 13" aria-hidden="true">${px([
+  "......X......",
+  "......X......",
+  "..X.XXXXX.X..",
+  "...XXXXXXX...",
+  "..XX..XXXXX..",
+  "..XX..XXXXX..",
+  "XXXXXXXXXXXXX",
+  "..XXXXXXXXX..",
+  "..XXXXXXXXX..",
+  "...XXXXXXX...",
+  "..X.XXXXX.X..",
+  "......X......",
+  "......X......"],'#000')}<path fill="#fff" d="M4 4h2v2h-2z"/></svg>`;
+$('logo').innerHTML=MINE.replace('class="icon"','style="background:#c0c0c0;padding:2px"');
+
+/* seven-segment counters */
+const SEG=['M2 1H11L9 3H4Z','M12 2V11L10 10V4Z','M12 12V21L10 19V13Z','M2 22H11L9 20H4Z','M1 12V21L3 19V13Z','M1 2V11L3 10V4Z','M2 11.5L4 10.5H9L11 11.5L9 12.5H4Z'];
+const LIT=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
+function led(id,n){
+  const el=$(id);
+  el.setAttribute('role','img');el.setAttribute('aria-label',n);
+  el.innerHTML=[...String(n).padStart(3,'0')].map(d=>`<svg viewBox="0 0 13 23">${SEG.map((p,i)=>`<path d="${p}" fill="${LIT[d].includes('abcdefg'[i])?'#ff1a1a':'#4a0000'}"/>`).join('')}</svg>`).join('');
+}
+
+/* smiley: smile, wait (checking), cool (solved), dead (no answer) */
+const EYES='<circle cx="7.5" cy="8" r="1.5"/><circle cx="12.5" cy="8" r="1.5"/>';
+const LINE='fill="none" stroke="#000" stroke-width="1.3"';
+const FACES={
+  smile:EYES+`<path ${LINE} d="M6 12.5q4 3.5 8 0"/>`,
+  wait:EYES+`<circle cx="10" cy="13.5" r="2" ${LINE}/>`,
+  cool:`<path d="M3 7H17V8.5L15.5 11H12L10.5 8.5H9.5L8 11H4.500L3 8.500Z"/><path ${LINE} d="M6 13.500q4 3 8 0"/>`,
+  dead:`<path ${LINE} d="M6 6.500l3 3m0-3l-3 3M11 6.500l3 3m0-3l-3 3M6.500 15q3.500-3 7 0"/>`
+};
+const face=(id,f)=>{$(id).innerHTML=`<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#ffff00" stroke="#000"/>${FACES[f]}</svg>`};
+
+/* ---------- Boards ---------- */
+function parse(rows){
+  const g=rows.map(r=>r.split(' ')),R=g.length,C=g[0].length,cells=[];
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const t=g[r][c];cells.push({r,c,v:t==='?'?null:+t})}
+  const b={R,C,cells};
+  b.cov=[];b.rev=[];
+  cells.forEach((x,i)=>(x.v===null?b.cov:b.rev).push(i));
+  b.nb=cells.map(({r,c})=>{const o=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const rr=r+dr,cc=c+dc;if(rr>=0&&rr<R&&cc>=0&&cc<C)o.push(rr*C+cc)}return o});
+  return b;
+}
+const good=(b,M,i)=>b.nb[i].filter(j=>M.has(j)).length===b.cells[i].v;
+function solve(b){
+  const k=b.cov.length,out=[];
+  for(let m=0;m<(1<<k);m++){const M=new Set();b.cov.forEach((ci,t)=>{if(m>>t&1)M.add(ci)});if(b.rev.every(i=>good(b,M,i)))out.push(M)}
+  return out;
+}
+function draw(el,b,o={}){
+  el.style.gridTemplateColumns=`repeat(${b.C},var(--s))`;
+  el.innerHTML=b.cells.map((x,i)=>{
+    let cls='cell',inner='',attr='',name;
+    const m=o.mark&&o.mark.get(i),l=o.label&&o.label.get(i);
+    if(x.v!==null){cls+=' rev n'+x.v;inner=num(x.v);name=String(x.v)}
+    else{
+      cls+=' cov';name='covered';
+      if(o.mines&&o.mines.has(i)){cls+=' mine';inner=MINE;name='mine'}
+      else if(o.guess&&o.guess.has(i)){inner='<b class="q">?</b>';name='guess'}
+      if(o.pick){cls+=' pick';attr=` tabindex="0" role="button" aria-pressed="${!!(o.guess&&o.guess.has(i))}"`}
+    }
+    if(m)cls+=' '+m;
+    if(l){cls+=' labelled';inner+=`<small>${l}</small>`;name+=', '+l}
+    if(!attr)attr=' role="img"';
+    return `<div class="${cls}" data-i="${i}" aria-label="row ${x.r+1}, column ${x.c+1}: ${name}"${attr}>${inner}</div>`;
+  }).join('');
+}
+
+/* ---------- Lab 1 ---------- */
+const L1={
+  a:{b:parse(["0 ? 1"]),why:"The 0 says the middle cell has no mine. The 1's only covered neighbor is that same cell, so it must be a mine. No placement satisfies both."},
+  b:{b:parse(["? ? ? ?","1 2 2 1"]),why:"Possible, with exactly one filling. Checking it takes one look at each number. That quick check is what puts consistency in NP."},
+  c:{b:parse(["? ? ?","1 3 1"]),why:"The 3 needs all three cells above it to be mines. Then the left 1 would see two mines. Each number looks fine on its own; the contradiction only shows when you combine them."}
+};
+let c1='a',vote='';
+function counts1(mines,tried){led('l1a',mines);led('l1b',tried)}
+function show1(){
+  run++;vote='';
+  draw($('b1'),L1[c1].b);
+  counts1(0,0);face('reset1','smile');
+  $('s1').textContent='Not checked yet.';$('why1').classList.add('hidden');$('take1').classList.add('hidden');
+  document.querySelectorAll('#pick1 button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===c1));
+  ['v-yes','v-no'].forEach(id=>$(id).setAttribute('aria-pressed',false));
+}
+async function run1(){
+  const id=++run,{b,why}=L1[c1],sols=solve(b),el=$('b1'),s=$('s1');
+  face('reset1','wait');
+  if(sols.length){
+    const M=sols[0],mark=new Map();
+    counts1(M.size,1);
+    s.textContent='Here is a certificate. Checking each number…';
+    draw(el,b,{mines:M});
+    for(const i of b.rev){await sleep(320);if(id!==run)return;mark.set(i,good(b,M,i)?'ok':'bad');draw(el,b,{mines:M,mark})}
+    s.textContent=`Possible. ${b.rev.length} numbers checked, all correct.`;
+    face('reset1','cool');
+  }else{
+    const k=b.cov.length,n=1<<k;
+    for(let m=0;m<n;m++){
+      const M=new Set();b.cov.forEach((ci,t)=>{if(m>>t&1)M.add(ci)});
+      const mark=new Map(b.rev.map(i=>[i,good(b,M,i)?'ok':'bad']));
+      s.textContent=`Trying placement ${m+1} of ${n}…`;
+      counts1(M.size,m+1);
+      draw(el,b,{mines:M,mark});
+      await sleep(n>4?650:1100);if(id!==run)return;
+    }
+    draw(el,b);
+    led('l1a',0);
+    s.textContent=`Impossible. All ${n} placements fail.`;
+    face('reset1','dead');
+  }
+  if(vote)s.textContent+=` (Vote: ${vote})`;
+  $('take1').innerHTML=sols.length
+    ?'<b>Consistency is in NP.</b> When the answer is yes, a mine placement is a certificate, and checking it takes one quick look at each number.'
+    :'<b>This board is inconsistent.</b> No mine placement makes every number correct, so there is no certificate. Showing that took trying every placement.';
+  $('why1').textContent=why;$('why1').classList.remove('hidden');$('take1').classList.remove('hidden');
+}
+document.querySelectorAll('#pick1 button').forEach(x=>x.onclick=()=>{c1=x.dataset.b;show1()});
+['v-yes','v-no'].forEach(id=>$(id).onclick=e=>{vote=e.currentTarget.dataset.v;['v-yes','v-no'].forEach(j=>$(j).setAttribute('aria-pressed',j===id))});
+$('run1').onclick=run1;$('reset1').onclick=show1;
+
+/* ---------- Lab 2 ---------- */
+const W=parse(["1 1 1 1 1 1 1 1 1 1 1","? ? 1 ? ? 1 ? ? 1 ? ?","1 1 1 1 1 1 1 1 1 1 1"]);
+const blocks=[0,3,6,9].map(c=>[W.C+c,W.C+c+1]);
+const inMark=new Map(blocks[0].map(i=>[i,'inp']));
+let wv,wm;
+function show2(msg){
+  draw($('b2'),W,{mines:wm,mark:inMark});
+  led('l2a',wm.size);
+  $('val').textContent=wv?'TRUE':'FALSE';
+  if(msg!==undefined)$('s2').textContent=msg;
+}
+function reset2(){
+  run++;wv=true;wm=new Set(blocks.map(p=>p[0]));
+  $('flip').disabled=false;led('l2b',0);face('reset2','smile');$('take2').classList.add('hidden');
+  show2('x is TRUE.');
+}
+$('reset2').onclick=reset2;
+$('flip').onclick=async()=>{
+  const id=++run;wv=!wv;$('flip').disabled=true;face('reset2','wait');
+  for(const p of blocks){
+    wm.delete(p[0]);wm.delete(p[1]);wm.add(wv?p[0]:p[1]);
+    show2('The change ripples down the wire…');
+    await sleep(260);if(id!==run)return;
+  }
+  $('flip').disabled=false;face('reset2','smile');
+  const all=W.rev.every(i=>good(W,wm,i));
+  show2(all?`All ${W.rev.length} numbers still correct. None of them changed.`:'');
+  $('take2').classList.remove('hidden');
+};
+$('count2').onclick=async()=>{
+  const id=++run,sols=solve(W);
+  $('flip').disabled=false;face('reset2','wait');led('l2b',sols.length);
+  for(const M of sols){
+    const t=blocks.every(p=>M.has(p[0]));
+    wm=new Set(M);wv=t;
+    show2(`Searched all ${1<<W.cov.length} placements: exactly ${sols.length} valid fillings. Showing: ${t?'TRUE':'FALSE'}`);
+    await sleep(1300);if(id!==run)return;
+  }
+  face('reset2','cool');
+  $('s2').textContent=`Exactly ${sols.length} valid fillings: TRUE and FALSE. The wire stores one bit.`;
+  $('take2').classList.remove('hidden');
+};
+
+/* ---------- Lab 3 ---------- */
+const L3={
+  s1:{b:parse(["? ? ? ? ?","1 2 ? 3 2","0 1 ? ? ?"]),q:"Board 1: one cell is safe in every valid filling.",
+      why:"The left 1 puts exactly one mine in the two cells above it. The bottom 1 puts exactly one mine in the two covered cells to its right. The 2 touches exactly those four cells plus the top middle cell, and its two mines are already accounted for. So the top middle cell is safe in every filling."},
+  s2:{b:parse(["? ? ? ?","? 2 2 ?","? 1 1 ?"]),q:"Board 2: is any cell safe here?",
+      why:"Every covered cell holds a mine in at least one valid filling, so no cell is provably safe. Any click is a guess."}
+};
+let c3='s1',guess=new Set(),checked=false;
+const draw3=o=>draw($('b3'),L3[c3].b,o);
+function counts3(mines,filling){led('l3a',mines);led('l3b',filling)}
+function show3(){
+  run++;guess=new Set();checked=false;
+  const {q}=L3[c3];
+  draw3({pick:true});
+  counts3(0,0);face('reset3','smile');
+  $('q3').textContent=q;$('s3').textContent='Not checked yet.';$('cap3').textContent='';
+  ['why3','take3','prove3'].forEach(x=>$(x).classList.add('hidden'));
+  document.querySelectorAll('#pick3 button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===c3));
+}
+function toggle(target){
+  if(checked)return;
+  const c=target.closest('.cov');if(!c)return;
+  const i=+c.dataset.i;guess.has(i)?guess.delete(i):guess.add(i);
+  draw3({pick:true,guess});
+  $('b3').querySelector(`[data-i="${i}"]`).focus({preventScroll:true});
+}
+$('b3').onclick=e=>toggle(e.target);
+$('b3').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(e.target)}};
+/* the classic surprised face while a covered cell is held down */
+$('b3').onpointerdown=e=>{if(!checked&&e.target.closest('.cov'))face('reset3','wait')};
+addEventListener('pointerup',()=>{if(!checked)face('reset3','smile')});
+$('run3').onclick=async()=>{
+  const id=++run,{b,why}=L3[c3],sols=solve(b),N=sols.length,tally=new Map(b.cov.map(i=>[i,0]));
+  checked=true;face('reset3','wait');
+  for(let k=0;k<N;k++){
+    const M=sols[k];M.forEach(i=>tally.set(i,tally.get(i)+1));
+    const label=new Map([...tally].map(([i,t])=>[i,`${t}/${k+1}`]));
+    draw3({mines:M,label,guess});
+    counts3(M.size,k+1);
+    $('s3').textContent=`Valid filling ${k+1} of ${N}`;
+    await sleep(N>16?160:300);if(id!==run)return;
+  }
+  const mark=new Map(),label=new Map();
+  tally.forEach((t,i)=>{if(t===0){mark.set(i,'safe');label.set(i,'safe')}else label.set(i,`${t}/${N}`)});
+  draw3({mark,label,guess});
+  led('l3a',0);
+  const safe=[...tally].filter(([,t])=>!t).length;
+  face('reset3',safe?'cool':'dead');
+  let msg=safe?`Checked all ${N} valid fillings: ${safe} cell${safe>1?'s are':' is'} always safe.`:`Checked all ${N} valid fillings: no cell is always safe.`;
+  if(guess.size){const g=[...guess].every(i=>tally.get(i)===0);msg+=g?' The guess is safe.':' The guess is not provably safe.'}
+  $('s3').textContent=msg;
+  $('cap3').textContent='Each label shows how many valid fillings put a mine in that cell.';
+  $('why3').textContent=why;$('why3').classList.remove('hidden');$('take3').classList.remove('hidden');
+  if(!safe)$('prove3').classList.remove('hidden');
+};
+$('prove3').onclick=async()=>{
+  const id=++run,{b}=L3[c3],sols=solve(b),K=b.cov.length;
+  face('reset3','wait');
+  for(let k=0;k<K;k++){
+    const i=b.cov[k],M=sols.find(S=>S.has(i));
+    draw3({mines:M,mark:new Map([[i,'focus']])});
+    counts3(M.size,k+1);
+    $('s3').textContent=`Cell ${k+1} of ${K}: a valid board with a mine here`;
+    await sleep(1000);if(id!==run)return;
+  }
+  draw3();
+  counts3(0,K);face('reset3','dead');
+  $('cap3').textContent='';
+  $('s3').textContent=`That's ${K} boards, each quick to check: a short proof that no cell is safe.`;
+};
+document.querySelectorAll('#pick3 button').forEach(x=>x.onclick=()=>{c3=x.dataset.b;show3()});
+$('reset3').onclick=show3;
+
+/* ---------- Lab 4 ---------- */
+const L4={
+  g1:{map:["....*","....*","*...."],start:[11,12]},
+  g2:{map:["*..*.","*....","....."],start:[10,13]}
+};
+let c4='g1',open4,clicks4,done4;
+/* what the player can see, plus every mine placement that agrees with it */
+function view4(){
+  const {map}=L4[c4],C=map[0].length;
+  const mines=new Set([...map.join('')].flatMap((ch,i)=>ch==='*'?[i]:[]));
+  const around=i=>[...mines].filter(j=>j!==i&&Math.abs((j/C|0)-(i/C|0))<=1&&Math.abs(j%C-i%C)<=1).length;
+  const b=parse(map.map((row,r)=>[...row].map((_,c)=>open4.has(r*C+c)?around(r*C+c):'?').join(' ')));
+  const sols=solve(b),safe=b.cov.filter(i=>sols.every(M=>!M.has(i)));
+  return{b,mines,sols,safe};
+}
+const where=(b,i)=>`row ${b.cells[i].r+1}, column ${b.cells[i].c+1}`;
+function paint4(v){
+  draw($('b4'),v.b,{mark:new Map(v.safe.map(i=>[i,'safe'])),label:new Map(v.safe.map(i=>[i,'safe']))});
+  led('l4a',clicks4);led('l4b',v.safe.length);
+}
+function finish4(v){
+  done4=true;$('next4').disabled=$('play4').disabled=true;
+  const won=v.b.cov.every(i=>v.mines.has(i)),take=$('take4');
+  take.classList.remove('hidden');
+  if(won){
+    draw($('b4'),v.b,{mines:v.mines});face('reset4','cool');
+    $('s4').textContent=`Solvable. Cleared in ${clicks4} clicks with no guessing.`;
+    take.innerHTML='<b>This board is solvable.</b> The list of safe clicks is the whole game, and every one was forced to be safe by the numbers already showing.';
+    return;
+  }
+  draw($('b4'),v.b,{mark:new Map(v.b.rev.map(i=>[i,'inR']))});face('reset4','dead');
+  $('s4').textContent=`Stuck after ${clicks4} clicks. No covered cell is safe, so this board is not solvable.`;
+  const proof=$('proof4');
+  proof.innerHTML=`<p>Certificate: the stuck position R (yellow) and a valid board with a mine on each covered cell</p>`;
+  proof.classList.remove('hidden');
+  for(const i of v.b.cov){
+    const fig=document.createElement('figure');
+    fig.innerHTML=`<div class="board mini"></div><figcaption>${where(v.b,i)}</figcaption>`;
+    proof.append(fig);
+    draw(fig.firstChild,v.b,{mines:v.sols.find(M=>M.has(i)),mark:new Map([[i,'focus']])});
+  }
+  take.innerHTML='<b>"Not solvable" has a short certificate, so solvability is in coNP.</b> A verifier checks each small board against the numbers in R. It never replays the clicks: safe cells stay safe as numbers appear, so no sequence of safe clicks can get outside R. Solvability is also coNP-hard (FUN 2024), which makes it coNP-complete.';
+}
+/* one click; returns false once the game is over */
+function step4(){
+  if(done4)return false;
+  let v=view4();
+  const i=v.safe[0];
+  open4.add(i);clicks4++;
+  v=view4();paint4(v);
+  const shows=v.b.cells[i].v;
+  $('s4').textContent=`Opened ${where(v.b,i)}: it shows ${shows}. ${v.safe.length} safe cell${v.safe.length===1?'':'s'} to choose from.`;
+  if(!v.safe.length){finish4(v);return false}
+  return true;
+}
+function show4(){
+  run++;open4=new Set(L4[c4].start);clicks4=0;done4=false;
+  face('reset4','smile');$('next4').disabled=$('play4').disabled=false;
+  $('take4').classList.add('hidden');$('proof4').classList.add('hidden');$('proof4').innerHTML='';
+  paint4(view4());
+  $('s4').textContent='Can logic alone clear this board?';
+  document.querySelectorAll('#pick4 button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===c4));
+}
+$('next4').onclick=()=>{run++;face('reset4','smile');step4()};
+$('play4').onclick=async()=>{
+  const id=++run;face('reset4','wait');
+  while(step4()){await sleep(700);if(id!==run)return}
+};
+document.querySelectorAll('#pick4 button').forEach(x=>x.onclick=()=>{c4=x.dataset.b;show4()});
+$('reset4').onclick=show4;
+
+/* ---------- Navigation ---------- */
+const labs=['possible','wire','safe','logic'];
+function go(name){
+  if(!labs.includes(name))name='possible';
+  run++;
+  labs.forEach(l=>{$(l).classList.toggle('on',l===name);$('t-'+l).setAttribute('aria-pressed',l===name)});
+  if(name==='possible')show1();
+  if(name==='wire')reset2();
+  if(name==='safe')show3();
+  if(name==='logic')show4();
+}
+document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>{location.hash=x.dataset.lab});
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;const n=+e.key;if(n>=1&&n<=labs.length)location.hash=labs[n-1]});
+go(location.hash.slice(1));
+}
+</script>
+</body>
+</html>

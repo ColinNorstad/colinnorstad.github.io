@@ -92,6 +92,7 @@ h2 a:hover, h3 a:hover { color: var(--link); text-decoration-color: currentColor
 .project img.tall { aspect-ratio: 1; object-fit: cover; object-position: 50% 62%; }
 .project .meta { font-family: var(--head); font-weight: 500; color: var(--muted); margin: .6rem 0 .8rem; }
 .project p { max-width: 38em; }
+.project p:not(.meta) + p { margin-top: .8rem; }
 .project-text .tags { margin-top: .9rem; }
 .project.lead p:not(.meta) { font-size: 1.2rem; line-height: 1.55; }
 .more { margin-top: 2.25rem; }
